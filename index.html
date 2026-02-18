@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atomic - Financial Intelligence Platform</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js untuk grafik -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                        serif: ['Merriweather', 'serif'],
+                    },
+                    colors: {
+                        atomic: {
+                            black: '#0a0a0a',
+                            darker: '#050505',
+                            dark: '#141414',
+                            gray: '#1f1f1f',
+                            light: '#2a2a2a',
+                            lighter: '#3a3a3a',
+                            accent: '#ff6b35',
+                            accentHover: '#e55a2b',
+                            success: '#00d084',
+                            danger: '#ff4757',
+                            warning: '#ffa502',
+                            muted: '#888888',
+                            text: '#e0e0e0'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { background-color: #0a0a0a; color: #e0e0e0; font-family: 'Inter', sans-serif; }
+        .glass-panel { background: rgba(20, 20, 20, 0.95); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .glass-card { background: rgba(31, 31, 31, 0.6); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .text-gradient { background: linear-gradient(135deg, #ffffff 0%, #888888 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .btn-primary { background: linear-gradient(135deg, #ff6b35 0%, #ff8f5a 100%); transition: all 0.3s ease; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -5px rgba(255, 107, 53, 0.4); }
+        .stock-up { color: #00d084; } .stock-down { color: #ff4757; }
+        .ticker-wrap { overflow: hidden; white-space: nowrap; mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent); }
+        .ticker-content { display: inline-block; animation: ticker 40s linear infinite; }
+        @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .drop-zone { border: 2px dashed #3a3a3a; transition: all 0.3s ease; }
+        .drop-zone.drag-over { border-color: #ff6b35; background: rgba(255, 107, 53, 0.1); }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #1f1f1f; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #ff6b35; }
+        [contenteditable]:empty:before { content: attr(placeholder); color: #666; font-style: italic; }
+    </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+    <!-- Language Toggle & Admin -->
+    <div class="bg-atomic-darker border-b border-atomic-light text-xs py-2 px-4">
+        <div class="max-w-[1600px] mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-6">
+                <div class="flex items-center space-x-2 bg-atomic-dark rounded-lg p-1">
+                    <button onclick="setLanguage('en')" id="lang-en" class="px-3 py-1 rounded-md transition-colors bg-atomic-accent text-white font-medium">EN</button>
+                    <button onclick="setLanguage('id')" id="lang-id" class="px-3 py-1 rounded-md transition-colors text-gray-400 hover:text-white">ID</button>
+                </div>
+                <span class="hidden md:inline text-atomic-success flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 bg-atomic-success rounded-full animate-pulse"></span>
+                    <span id="market-status">Market Open</span>
+                </span>
+            </div>
+            <div class="flex items-center space-x-6">
+                <button onclick="toggleAdmin()" class="hidden sm:flex items-center gap-2 text-atomic-accent hover:text-white transition-colors font-medium">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    Admin
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 glass-panel">
+        <div class="max-w-[1600px] mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-6">
+                    <h1 class="text-2xl md:text-3xl font-bold tracking-tighter text-gradient cursor-pointer" onclick="showPublic()">ATOMIC</h1>
+                    <nav class="hidden lg:flex items-center gap-1">
+                        <button class="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-atomic-light transition-all">Markets</button>
+                        <button class="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-atomic-light transition-all">Economy</button>
+                        <button class="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-atomic-light transition-all">Tech</button>
+                    </nav>
+                </div>
+                <button class="btn-primary px-5 py-2 rounded-full text-sm font-semibold text-white hidden md:block">Subscribe</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Market Ticker -->
+    <div class="bg-atomic-dark border-b border-atomic-light overflow-hidden">
+        <div class="ticker-wrap py-3">
+            <div class="ticker-content font-mono text-sm" id="marketTicker"></div>
+        </div>
+    </div>
+
+    <!-- PUBLIC SITE -->
+    <div id="publicSite" class="max-w-[1600px] mx-auto px-4 py-6">
+        <!-- Hero Section -->
+        <section id="heroSection" class="relative rounded-2xl overflow-hidden mb-8 cursor-pointer group">
+            <div class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent z-10"></div>
+            <img id="heroImage" src="https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=1600&h=800&fit=crop" class="w-full h-[400px] md:h-[500px] object-cover transition-transform duration-700 group-hover:scale-105">
+            <div class="absolute bottom-0 left-0 right-0 p-6 md:p-10 z-20">
+                <span class="bg-atomic-accent text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4 inline-block">Breaking</span>
+                <h2 id="heroTitle" class="text-3xl md:text-5xl font-bold mb-4 leading-tight max-w-4xl group-hover:text-atomic-accent transition-colors">India's Big AI Moment Starts on Chaotic Note</h2>
+                <p id="heroSummary" class="text-gray-300 text-lg mb-6 max-w-2xl">India eyes $200 billion in AI investments over two years as tech billionaires converge in New Delhi.</p>
+            </div>
+        </section>
+
+        <!-- News Grid -->
+        <div id="newsGrid" class="grid md:grid-cols-3 gap-4 mb-8"></div>
+
+        <!-- Latest News -->
+        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+            <span class="w-1 h-6 bg-atomic-accent rounded-full"></span>
+            Latest News
+        </h3>
+        <div id="newsFeed" class="space-y-4 max-w-4xl"></div>
+    </div>
+
+    <!-- ADMIN DASHBOARD (Hidden) -->
+    <div id="adminDashboard" class="hidden max-w-[1600px] mx-auto px-4 py-6">
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h2 class="text-3xl font-bold text-gradient">Atomic CMS</h2>
+                <p class="text-gray-400 mt-1">Content Management System</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="showAdminTab('dashboard')" class="admin-tab px-4 py-2 rounded-lg bg-atomic-accent text-white font-medium" data-tab="dashboard">Dashboard</button>
+                <button onclick="showAdminTab('editor')" class="admin-tab px-4 py-2 rounded-lg bg-atomic-light hover:bg-atomic-lighter text-white font-medium" data-tab="editor">New Article</button>
+                <button onclick="showAdminTab('articles')" class="admin-tab px-4 py-2 rounded-lg bg-atomic-light hover:bg-atomic-lighter text-white font-medium" data-tab="articles">Articles</button>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="admin-dashboard" class="admin-section">
+            <div class="grid md:grid-cols-4 gap-4 mb-8">
+                <div class="glass-card rounded-xl p-6">
+                    <div class="text-gray-400 text-sm mb-1">Total Articles</div>
+                    <div class="text-3xl font-bold" id="stat-total">0</div>
+                </div>
+                <div class="glass-card rounded-xl p-6">
+                    <div class="text-gray-400 text-sm mb-1">Published Today</div>
+                    <div class="text-3xl font-bold" id="stat-today">0</div>
+                </div>
+                <div class="glass-card rounded-xl p-6">
+                    <div class="text-gray-400 text-sm mb-1">Total Views</div>
+                    <div class="text-3xl font-bold">2.4M</div>
+                </div>
+                <div class="glass-card rounded-xl p-6">
+                    <div class="text-gray-400 text-sm mb-1">Storage</div>
+                    <div class="text-3xl font-bold">1.2GB</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Editor -->
+        <div id="admin-editor" class="admin-section hidden">
+            <div class="glass-card rounded-xl p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold">Create New Article</h3>
+                    <div class="flex gap-2">
+                        <span id="saveStatus" class="text-sm text-gray-500 flex items-center gap-2">
+                            <span class="w-2 h-2 bg-gray-500 rounded-full"></span> Unsaved
+                        </span>
+                        <button onclick="saveDraft()" class="px-4 py-2 bg-atomic-light rounded-lg text-sm">Save Draft</button>
+                        <button onclick="publishArticle()" class="px-4 py-2 btn-primary rounded-lg text-sm text-white font-medium">Publish</button>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Bilingual Titles -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2 text-atomic-accent">Headline (English) *</label>
+                            <input type="text" id="title-en" class="w-full bg-atomic-black border border-atomic-light rounded-lg px-4 py-3 focus:outline-none focus:border-atomic-accent text-lg font-semibold" placeholder="Enter English headline..." oninput="autoSave()">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2 text-atomic-accent">Headline (Indonesian) *</label>
+                            <input type="text" id="title-id" class="w-full bg-atomic-black border border-atomic-light rounded-lg px-4 py-3 focus:outline-none focus:border-atomic-accent text-lg font-semibold" placeholder="Masukkan judul Indonesia..." oninput="autoSave()">
+                        </div>
+                    </div>
+
+                    <!-- Metadata -->
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Category</label>
+                            <select id="category" class="w-full bg-atomic-black border border-atomic-light rounded-lg px-4 py-3 focus:outline-none focus:border-atomic-accent">
+                                <option value="markets">Markets</option>
+                                <option value="economy">Economy</option>
+                                <option value="tech">Technology</option>
+                                <option value="politics">Politics</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Author</label>
+                            <select id="author" class="w-full bg-atomic-black border border-atomic-light rounded-lg px-4 py-3 focus:outline-none focus:border-atomic-accent">
+                                <option value="sarah-chen">Sarah Chen</option>
+                                <option value="budi-santoso">Budi Santoso</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Reading Time</label>
+                            <input type="number" id="readtime" value="5" min="1" class="w-full bg-atomic-black border border-atomic-light rounded-lg px-4 py-3 focus:outline-none focus:border-atomic-accent">
+                        </div>
+                    </div>
+
+                    <!-- Image Upload -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Featured Image</label>
+                        <div id="dropZone" class="drop-zone rounded-xl p-8 text-center cursor-pointer" onclick="document.getElementById('imageInput').click()" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                            <input type="file" id="imageInput" class="hidden" accept="image/*" onchange="handleImageSelect(event)">
+                            <svg class="w-12 h-12 mx-auto mb-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <p class="text-gray-400">Click or drag image here (max 2MB)</p>
+                        </div>
+                        <div id="imagePreview" class="hidden mt-4 relative">
+                            <img src="" class="w-full h-64 object-cover rounded-lg">
+                            <button onclick="removeImage()" class="absolute top-2 right-2 p-2 bg-red-500 rounded-full hover:bg-red-600">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Summaries -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Summary (English)</label>
+                            <textarea id="summary-en" rows="3" class="w-full bg-atomic-black border border-atomic-light rounded-lg px-4 py-3 focus:outline-none focus:border-atomic-accent resize-none" placeholder="Brief summary..." oninput="autoSave()"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Summary (Indonesian)</label>
+                            <textarea id="summary-id" rows="3" class="w-full bg-atomic-black border border-atomic-light rounded-lg px-4 py-3 focus:outline-none focus:border-atomic-accent resize-none" placeholder="Ringkasan..." oninput="autoSave()"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Rich Editor -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Content</label>
+                        <div class="border border-atomic-light rounded-xl overflow-hidden">
+                            <div class="bg-atomic-light/50 p-2 flex items-center gap-2 border-b border-atomic-light">
+                                <button onclick="formatDoc('bold')" class="p-2 hover:bg-atomic-light rounded font-bold">B</button>
+                                <button onclick="formatDoc('italic')" class="p-2 hover:bg-atomic-light rounded italic">I</button>
+                                <button onclick="formatDoc('formatBlock', 'H2')" class="p-2 hover:bg-atomic-light rounded">H2</button>
+                                <button onclick="formatDoc('insertUnorderedList')" class="p-2 hover:bg-atomic-light rounded">• List</button>
+                            </div>
+                            <div id="editor" contenteditable="true" class="min-h-[300px] bg-atomic-black p-6 font-serif text-lg leading-relaxed focus:outline-none" placeholder="Write your article here..." oninput="autoSave()"></div>
+                        </div>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="flex items-center gap-6 pt-4 border-t border-atomic-light">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="isBreaking" class="w-4 h-4 rounded border-atomic-light bg-atomic-black text-atomic-accent">
+                            <span class="text-sm">Breaking News</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="isFeatured" class="w-4 h-4 rounded border-atomic-light bg-atomic-black text-atomic-accent" checked>
+                            <span class="text-sm">Feature on Homepage</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Articles List -->
+        <div id="admin-articles" class="admin-section hidden">
+            <div class="glass-card rounded-xl overflow-hidden">
+                <div class="p-4 border-b border-atomic-light">
+                    <h3 class="font-bold">All Articles</h3>
+                </div>
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-atomic-light/50 text-gray-400">
+                        <tr>
+                            <th class="p-4">Article</th>
+                            <th class="p-4">Author</th>
+                            <th class="p-4">Date</th>
+                            <th class="p-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="articlesTable" class="divide-y divide-atomic-light"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-atomic-dark border border-atomic-light rounded-lg px-6 py-4 shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3">
+        <span id="toastIcon"></span>
+        <span id="toastMessage" class="font-medium"></span>
+    </div>
+
+    <script>
+        // State
+        let currentLang = 'en';
+        let isAdmin = false;
+        let articles = JSON.parse(localStorage.getItem('atomic_articles') || '[]');
+        let saveTimer = null;
+
+        // Translations
+        const i18n = {
+            en: { marketOpen: "Market Open", breaking: "Breaking", latestNews: "Latest News" },
+            id: { marketOpen: "Pasar Buka", breaking: "Berita Penting", latestNews: "Berita Terbaru" }
+        };
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            initTicker();
+            renderArticles();
+            updateStats();
+            
+            if (window.location.hash === '#admin') toggleAdmin();
+        });
+
+        function initTicker() {
+            const data = [
+                { s: 'S&P 500', p: 6836.17, c: 0.05, up: true },
+                { s: 'NASDAQ', p: 22546.67, c: -0.22, up: false },
+                { s: 'BTC', p: 96432.50, c: 2.14, up: true },
+                { s: 'ETH', p: 2643.21, c: 1.87, up: true },
+                { s: 'GOLD', p: 2954.30, c: -0.15, up: false }
+            ];
+            const ticker = document.getElementById('marketTicker');
+            ticker.innerHTML = [...data, ...data].map(i => `
+                <span class="inline-flex items-center mx-6">
+                    <span class="font-bold text-white mr-2">${i.s}</span>
+                    <span class="font-mono mr-2">${i.p.toLocaleString()}</span>
+                    <span class="${i.up ? 'stock-up' : 'stock-down'}">${i.up ? '▲' : '▼'} ${Math.abs(i.c)}%</span>
+                </span>
+            `).join('');
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.getElementById('lang-en').className = lang === 'en' ? 'px-3 py-1 rounded-md bg-atomic-accent text-white font-medium' : 'px-3 py-1 rounded-md text-gray-400 hover:text-white';
+            document.getElementById('lang-id').className = lang === 'id' ? 'px-3 py-1 rounded-md bg-atomic-accent text-white font-medium' : 'px-3 py-1 rounded-md text-gray-400 hover:text-white';
+            
+            Object.keys(i18n[lang]).forEach(key => {
+                const el = document.getElementById(key);
+                if (el) el.textContent = i18n[lang][key];
+            });
+            
+            renderArticles();
+        }
+
+        function toggleAdmin() {
+            if (!isAdmin) {
+                const pwd = prompt('Admin password (demo: atomic2024):');
+                if (pwd !== 'atomic2024') return showToast('Access denied', '🔒');
+                isAdmin = true;
+            }
+            
+            document.getElementById('publicSite').classList.toggle('hidden');
+            document.getElementById('adminDashboard').classList.toggle('hidden');
+            
+            if (!document.getElementById('adminDashboard').classList.contains('hidden')) {
+                window.location.hash = 'admin';
+                updateStats();
+                renderTable();
+            } else {
+                window.location.hash = '';
+                renderArticles();
+            }
+        }
+
+        function showPublic() {
+            document.getElementById('publicSite').classList.remove('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            window.location.hash = '';
+            renderArticles();
+        }
+
+        function showAdminTab(tab) {
+            document.querySelectorAll('.admin-tab').forEach(btn => {
+                btn.classList.toggle('bg-atomic-accent', btn.dataset.tab === tab);
+                btn.classList.toggle('bg-atomic-light', btn.dataset.tab !== tab);
+            });
+            document.querySelectorAll('.admin-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`admin-${tab}`).classList.remove('hidden');
+            if (tab === 'articles') renderTable();
+        }
+
+        // Editor Functions
+        function autoSave() {
+            document.getElementById('saveStatus').innerHTML = '<span class="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></span> Saving...';
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+                const draft = {
+                    titleEn: document.getElementById('title-en').value,
+                    titleId: document.getElementById('title-id').value,
+                    savedAt: new Date().toISOString()
+                };
+                localStorage.setItem('atomic_draft', JSON.stringify(draft));
+                document.getElementById('saveStatus').innerHTML = '<span class="w-2 h-2 bg-green-500 rounded-full"></span> Saved';
+            }, 1000);
+        }
+
+        function formatDoc(cmd, val = null) {
+            document.execCommand(cmd, false, val);
+            document.getElementById('editor').focus();
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) processImage(e.dataTransfer.files[0]);
+        }
+
+        function handleImageSelect(e) {
+            if (e.target.files.length) processImage(e.target.files[0]);
+        }
+
+        function processImage(file) {
+            if (file.size > 2 * 1024 * 1024) return showToast('Image too large (max 2MB)', '⚠️');
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('dropZone').classList.add('hidden');
+                document.getElementById('imagePreview').classList.remove('hidden');
+                document.getElementById('imagePreview').querySelector('img').src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeImage() {
+            document.getElementById('dropZone').classList.remove('hidden');
+            document.getElementById('imagePreview').classList.add('hidden');
+            document.getElementById('imageInput').value = '';
+        }
+
+        function saveDraft() {
+            autoSave();
+            showToast('Draft saved', '💾');
+        }
+
+        function publishArticle() {
+            const titleEn = document.getElementById('title-en').value;
+            const titleId = document.getElementById('title-id').value;
+            
+            if (!titleEn || !titleId) return showToast('Please fill both titles', '⚠️');
+            
+            const article = {
+                id: Date.now().toString(),
+                titleEn,
+                titleId,
+                summaryEn: document.getElementById('summary-en').value,
+                summaryId: document.getElementById('summary-id').value,
+                content: document.getElementById('editor').innerHTML,
+                category: document.getElementById('category').value,
+                author: document.getElementById('author').value,
+                isBreaking: document.getElementById('isBreaking').checked,
+                isFeatured: document.getElementById('isFeatured').checked,
+                publishedAt: new Date().toISOString(),
+                views: 0,
+                image: document.getElementById('imagePreview').classList.contains('hidden') ? null : document.getElementById('imagePreview').querySelector('img').src
+            };
+            
+            articles.unshift(article);
+            localStorage.setItem('atomic_articles', JSON.stringify(articles));
+            
+            // Reset form
+            ['title-en', 'title-id', 'summary-en', 'summary-id'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('editor').innerHTML = '';
+            removeImage();
+            
+            showToast('Article published!', '🚀');
+            updateStats();
+            showAdminTab('articles');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('articlesTable');
+            if (!articles.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="p-8 text-center text-gray-500">No articles yet</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = articles.map(a => `
+                <tr class="hover:bg-atomic-light/30">
+                    <td class="p-4">
+                        <div class="font-medium">${currentLang === 'id' ? a.titleId : a.titleEn}</div>
+                        <div class="text-xs text-gray-500 capitalize">${a.category}</div>
+                    </td>
+                    <td class="p-4 capitalize">${a.author.replace('-', ' ')}</td>
+                    <td class="p-4 text-gray-400 text-xs">${new Date(a.publishedAt).toLocaleDateString()}</td>
+                    <td class="p-4">
+                        <button onclick="deleteArticle('${a.id}')" class="text-red-400 hover:text-red-300 text-xs">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteArticle(id) {
+            if (!confirm('Delete this article?')) return;
+            articles = articles.filter(a => a.id !== id);
+            localStorage.setItem('atomic_articles', JSON.stringify(articles));
+            renderTable();
+            updateStats();
+            showToast('Article deleted', '🗑️');
+        }
+
+        function renderArticles() {
+            const hero = articles.find(a => a.isFeatured) || articles[0];
+            if (hero) {
+                document.getElementById('heroTitle').textContent = currentLang === 'id' ? hero.titleId : hero.titleEn;
+                document.getElementById('heroSummary').textContent = currentLang === 'id' ? hero.summaryId : hero.summaryEn;
+                if (hero.image) document.getElementById('heroImage').src = hero.image;
+            }
+            
+            const grid = document.getElementById('newsGrid');
+            grid.innerHTML = articles.slice(0, 3).map(a => `
+                <article class="bg-atomic-dark rounded-xl overflow-hidden border border-atomic-light cursor-pointer hover:border-atomic-accent/50 transition-all group">
+                    <div class="h-48 overflow-hidden">
+                        <img src="${a.image || 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=600&h=400&fit=crop'}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                    </div>
+                    <div class="p-4">
+                        <span class="text-xs font-semibold text-atomic-accent uppercase">${a.category}</span>
+                        <h3 class="font-bold mt-2 group-hover:text-atomic-accent transition-colors line-clamp-2">${currentLang === 'id' ? a.titleId : a.titleEn}</h3>
+                    </div>
+                </article>
+            `).join('');
+            
+            const feed = document.getElementById('newsFeed');
+            feed.innerHTML = articles.slice(0, 5).map(a => `
+                <article class="flex gap-4 p-4 bg-atomic-dark rounded-xl border border-atomic-light cursor-pointer hover:border-atomic-accent/50 transition-all group">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-xs font-semibold text-atomic-accent uppercase">${a.category}</span>
+                            <span class="text-xs text-gray-500">${new Date(a.publishedAt).toLocaleDateString()}</span>
+                        </div>
+                        <h4 class="font-semibold group-hover:text-atomic-accent transition-colors">${currentLang === 'id' ? a.titleId : a.titleEn}</h4>
+                        <p class="text-sm text-gray-400 mt-1 line-clamp-2">${currentLang === 'id' ? a.summaryId : a.summaryEn}</p>
+                    </div>
+                    <div class="w-24 h-24 rounded-lg overflow-hidden bg-atomic-light flex-shrink-0">
+                        <img src="${a.image || 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=200&h=200&fit=crop'}" class="w-full h-full object-cover">
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function updateStats() {
+            document.getElementById('stat-total').textContent = articles.length;
+            const today = new Date().toDateString();
+            document.getElementById('stat-today').textContent = articles.filter(a => new Date(a.publishedAt).toDateString() === today).length;
+        }
+
+        function showToast(msg, icon) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            document.getElementById('toastIcon').textContent = icon;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+    </script>
+</body>
+</html>
